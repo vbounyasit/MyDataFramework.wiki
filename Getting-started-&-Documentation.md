@@ -30,6 +30,53 @@ Next, just choose your project save location and Finish.
 
 You now have a basic Java Maven project. We now need to add support for Scala.
 
+Right click on the root directory of your project and click "Add Framework Support..."
+
+[[images/Screenshot_5.png]]
+
+[[images/Screenshot_6.png]]
+
+[[images/Screenshot_7.png]]
+
+_If you don't see the Scala language support, refer to [this section](#downloading-scala-language-support) to download the required plugin_
+
+I chose to download the support for Scala 2.11.12. You can select any version you want, as long as it is in the 2.11.X version range
+ 
+[[images/Screenshot_8.png]]
+
+[[images/Screenshot_9.png]]
+
+[[images/Screenshot_10.png]]
+
+Now, you need to rename the java folders to scala (as we will be essentially working in scala), and add a resource folder for tests.
+
+[[images/Screenshot_11.png]]
+
+[[images/Screenshot_12.png]]
+
+[[images/Screenshot_13.png]]
+
+[[images/Screenshot_14.png]]
+
+You should now have a project ready. The next step will be importing the necessary libraries in your pom.xml file.
+
+[[images/Screenshot_15.png]]
+
+
 ## Importing the necessary libraries
 
 _The wiki is currently under construction._
+
+## Downloading Scala language support
+
+If you don't already have the Scala language support plugin downloaded in your IDE, you can download it from the IDE main interface.
+
+[[images/Screenshot_15.png]]
+
+[[images/Screenshot_16.png]]
+
+[[images/Screenshot_17.png]]
+
+Just press "Install" on the first suggestion for Scala language support, and restart your IDE after downloading it.
+
+[[images/Screenshot_18.png]]

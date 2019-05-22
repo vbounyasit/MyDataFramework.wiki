@@ -106,7 +106,7 @@ However, you need to add a build library support for maven, for compiling scala 
 
 Voila, you now have a Scala project ready, with all the necessary libraries to start making your own ETL project !
 
-[Head to the next section of the wiki to get started with coding]()
+[Head to the next section of the wiki to get started with coding](Writing-your-Spark-application.md)
 
 &nbsp;
 

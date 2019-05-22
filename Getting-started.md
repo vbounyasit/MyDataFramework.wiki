@@ -48,9 +48,11 @@ I chose to download the support for Scala 2.11.12. You can select any version yo
 
 [[images/Screenshot_10.png]]
 
-Now, you need to rename the java folders to scala (as we will be essentially working in scala), and add a resource folder for tests.
+Now, you need to rename the java folders to scala (as we will be essentially working in scala).
 
 [[images/Screenshot_11.png]]
+
+And add a resource folder for tests.
 
 <img src="images/Screenshot_13.png" width="400">
 

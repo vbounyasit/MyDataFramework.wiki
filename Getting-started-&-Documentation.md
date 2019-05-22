@@ -65,7 +65,52 @@ You should now have a project ready. The next step will be importing the necessa
 
 ## Importing the necessary libraries
 
-_The wiki is currently under construction._
+Now that you have your project setup and ready, the only thing left to do before we start is to import all the necessary libraries.
+
+There are essentially only one library to import, as Spark and Scala libraries are already included in my Framework.
+
+```
+    <dependencies>
+        <dependency>
+            <groupId>io.github.vbounyasit</groupId>
+            <artifactId>rift-etl</artifactId>
+            <version>1.8.1-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+```
+
+However, you need to add a build library support for maven, for compiling scala projects.
+
+```
+    <build>
+        <sourceDirectory>src/main/scala</sourceDirectory>
+        <testSourceDirectory>src/test/scala</testSourceDirectory>
+        <plugins>
+            <!-- Scala compile config -->
+            <plugin>
+                <groupId>net.alchim31.maven</groupId>
+                <artifactId>scala-maven-plugin</artifactId>
+                <version>3.4.4</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>compile</goal>
+                            <goal>testCompile</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+```
+
+Voila, you now have a Scala project ready, with all the necessary libraries to start making your own ETL project !
+
+[Head to the next section of the wiki to get started with coding]()
+
+&nbsp;
+
+&nbsp;
 
 ## Downloading Scala language support
 

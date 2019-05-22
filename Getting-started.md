@@ -26,11 +26,11 @@ details on how to choose a semantically correct groupId and artifactId, [this pa
 
 Next, just choose your project save location and Finish.
 
-<img src="images/Screenshot_4.png" width="700">
+<img src="images/Screenshot_4.png" width="500">
 
 You now have a basic Java Maven project. We now need to add support for Scala.
 
-<img src="images/Screenshot_5.png" width="500">
+<img src="images/Screenshot_5.png" width="400">
 
 Right click on the root directory of your project and click "Add Framework Support..."
 
@@ -52,7 +52,7 @@ Now, you need to rename the java folders to scala (as we will be essentially wor
 
 [[images/Screenshot_11.png]]
 
-<img src="images/Screenshot_13.png" width="500">
+<img src="images/Screenshot_13.png" width="400">
 
 [[images/Screenshot_14.png]]
 
@@ -114,10 +114,10 @@ Voila, you now have a Scala project ready, with all the necessary libraries to s
 
 If you don't already have the Scala language support plugin downloaded in your IDE, you can download it from the IDE main interface.
 
-<img src="images/Screenshot_16.png" width="770">
+<img src="images/Screenshot_16.png" width="500">
 
-<img src="images/Screenshot_17.png" width="770">
+<img src="images/Screenshot_17.png" width="500">
 
 Just press "Install" on the first suggestion for Scala language support, and restart your IDE after downloading it.
 
-<img src="images/Screenshot_18.png" width="770">
+<img src="images/Screenshot_18.png" width="500">

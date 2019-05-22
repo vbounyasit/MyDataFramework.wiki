@@ -15,7 +15,7 @@ Let's start with setting up our project. I will use [IntellijIDEA](https://www.j
 
 First, let's start with creating our project and importing the required libraries.
 
-[[images/Screenshot_1.png]]
+[[images/Screenshot_1.png | width=200]]
 
 [[images/Screenshot_2.png]]
 

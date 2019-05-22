@@ -5,7 +5,7 @@ After reading this documentation, you should be familiar with using this Framewo
 
 # Getting Started
 
-##Creating the project
+## Creating the project
 
 _This section can be skipped, as it goes into details on how to setup a Scala project through Intellij, which should already be basic knowledge for 
 most Scala developers.
@@ -30,6 +30,6 @@ Next, just choose your project save location and Finish.
 
 You now have a basic Java Maven project. We now need to add support for Scala.
 
-##Importing the necessary libraries
+## Importing the necessary libraries
 
 _The wiki is currently under construction._

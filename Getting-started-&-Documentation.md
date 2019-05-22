@@ -30,9 +30,9 @@ Next, just choose your project save location and Finish.
 
 You now have a basic Java Maven project. We now need to add support for Scala.
 
-Right click on the root directory of your project and click "Add Framework Support..."
-
 [[images/Screenshot_5.png]]
+
+Right click on the root directory of your project and click "Add Framework Support..."
 
 [[images/Screenshot_6.png]]
 

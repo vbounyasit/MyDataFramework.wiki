@@ -71,8 +71,6 @@ _The wiki is currently under construction._
 
 If you don't already have the Scala language support plugin downloaded in your IDE, you can download it from the IDE main interface.
 
-[[images/Screenshot_15.png]]
-
 [[images/Screenshot_16.png]]
 
 [[images/Screenshot_17.png]]

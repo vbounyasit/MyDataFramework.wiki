@@ -16,7 +16,6 @@ Let's start with setting up our project. I will use [IntellijIDEA](https://www.j
 First, let's start with creating our project and importing the required libraries.
 
 [[images/Screenshot_1.png]]
-<img src="images/Screenshot_1.png" width="300">
 
 [[images/Screenshot_2.png]]
 
@@ -27,11 +26,11 @@ details on how to choose a semantically correct groupId and artifactId, [this pa
 
 Next, just choose your project save location and Finish.
 
-[[images/Screenshot_4.png]]
+<img src="images/Screenshot_4.png" width="700">
 
 You now have a basic Java Maven project. We now need to add support for Scala.
 
-[[images/Screenshot_5.png]]
+<img src="images/Screenshot_5.png" width="500">
 
 Right click on the root directory of your project and click "Add Framework Support..."
 
@@ -53,9 +52,7 @@ Now, you need to rename the java folders to scala (as we will be essentially wor
 
 [[images/Screenshot_11.png]]
 
-[[images/Screenshot_12.png]]
-
-[[images/Screenshot_13.png]]
+<img src="images/Screenshot_13.png" width="500">
 
 [[images/Screenshot_14.png]]
 
@@ -117,10 +114,10 @@ Voila, you now have a Scala project ready, with all the necessary libraries to s
 
 If you don't already have the Scala language support plugin downloaded in your IDE, you can download it from the IDE main interface.
 
-[[images/Screenshot_16.png]]
+<img src="images/Screenshot_16.png" width="770">
 
-[[images/Screenshot_17.png]]
+<img src="images/Screenshot_17.png" width="770">
 
 Just press "Install" on the first suggestion for Scala language support, and restart your IDE after downloading it.
 
-[[images/Screenshot_18.png]]
+<img src="images/Screenshot_18.png" width="770">

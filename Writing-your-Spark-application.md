@@ -6,7 +6,7 @@ Here's a representation of a data processing ecosystem, and the position your pr
 
 <img src="images/Screenshot_16.png" width="500">
 
-##Defining our use case
+## Defining our use case
 
 Before we start, let's define what kind of things we want our Spark application to do for it to be ready for production:
 
@@ -33,7 +33,7 @@ with a specific key, and apply some more transformations/aggregations before ret
 - We want to have good test coverage over our transformation logic.
 
 
-##Writing the code
+## Writing the code
 
 Now, let's start with our first class : our application class.
 
@@ -99,7 +99,7 @@ For this project, the sources and jobs configuration files will be respectively 
 
 &nbsp; 
  
-###The source configuration file
+### The source configuration file
 
 The source configuration file will be something like this :
 
@@ -155,7 +155,7 @@ submitting your Spark application.
 With this configuration file, you have defined two sources : ``source1`` and ``source2``
 
 
-###The job parameters configuration file
+### The job parameters configuration file
 
 The job configuration file will be something like this :
 
@@ -206,7 +206,7 @@ our application in SampleApplication.scala.
   override val configDefinition: ConfigDefinition = new SampleConfigDefinition
 ```
 
-###Defining the execution plan
+### Defining the execution plan
 
 The second component of your application is the Execution plan
 

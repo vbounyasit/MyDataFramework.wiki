@@ -3,8 +3,6 @@ Welcome to the Rift-ETL wiki!
 _This section will provide you with all the knowledge required to setup and efficiently write your ETL projects with test coverage.
 After reading this documentation, you should be familiar with using this Framework, and be able to cover most of your use cases._
 
-# Getting Started
-
 ## Creating the project
 
 _This section can be skipped, as it goes into details on how to setup a Scala project through Intellij, which should already be basic knowledge for 

@@ -6,21 +6,19 @@ Here's a representation of a data processing ecosystem, and the position your pr
 
 #<img src="images/Screenshot_16.png" width="500">
 
-<hr>
-
 ###Defining our use case
 
 Before we start, let's define what kind of things we want our Spark application to do for it to be ready for production:
 
 - We have 8 databases : 
-    - db1, 
+    - db1
     - db1_dev
     - db1_test
     - db1_staging
     - db2
     - db2_dev
     - db2_test
-    - db2_staging.
+    - db2_staging
    
     Respectively for production, development, testing and staging environment.
 (for more details on deployment environments see [this](https://en.wikipedia.org/wiki/Deployment_environment) link)&nbsp;
@@ -34,7 +32,6 @@ with a specific key, and apply some more transformations/aggregations before ret
 
 - We want to have good test coverage over our transformation logic.
 
-<hr>
 
 ###Writing the code
 
@@ -75,12 +72,9 @@ override val configDefinition: ConfigDefinition = ???
 
 That component will load all the configuration and parameters, such as your job parameters, input data location, etc..
 
-Let's create a SampleConfigDefinition class for this.
+Let's create a ``SampleConfigDefinition`` class for this.
 
 ```
-import com.typesafe.config.Config
-import com.vbounyasit.bigdata.config.ConfigDefinition
-
 class SampleConfigDefinition extends ConfigDefinition{
   
   override val sourcesConf: Config = ???
@@ -90,8 +84,8 @@ class SampleConfigDefinition extends ConfigDefinition{
 }
 ```
 
- - **sourcesConf** will be the conf file containing all the information about your input sources for the job
- - **jobsConf** will be the conf file containing the parameters of your job
+ - ``sourcesConf`` will be the conf file containing all the information about your input sources for the job
+ - ``jobsConf`` will be the conf file containing the parameters of your job
  
 For this project, the sources and jobs configuration files will be respectively defined in **sources.conf** and **jobs_params.conf**
 
@@ -146,22 +140,21 @@ The list of databases will be under the **databases** tag and the list of tables
 
 A few important things to notice when filling up this configuration file :
 - For databases :
-    - Each database has an **env** parameter, which will contain all your deployment environments
+    - Each database has an ``env`` parameter, which will contain all your deployment environments
 
     - You can add as many environments as you want, with any name you want. The environment name will be 
-included in the parameters when submitting your job. For example with **staging = "db1_staging"**, 
-when submitting your job through command line, you will add **--env staging** to launch your job in the corresponding environment
+included in the parameters when submitting your job. For example with ``staging = "db1_staging"``, 
+when submitting your job through command line, you will add ``--env staging`` to launch your job in the corresponding environment
 
 - For tables :
-    - **default-env** represents the environment the job will be launched with, if you don't include the parameter **--env** when
+    - ``default-env`` represents the environment the job will be launched with, if you don't include the parameter **--env** when
 submitting your Spark application.
-    - **database-name** points to the tag from the databases list above, not the actual database access name (for table_2, database-name is database2 and not db2)
+    - ``database-name`` points to the tag from the databases list above, not the actual database access name (for table_2, database-name is database2 and not db2)
     - The tables you will define will be each referenced in your job by their source name. (in this case **source1** and **source2**)
     
-With this configuration file, you have defined two sources : **source1** and **source2** 
+With this configuration file, you have defined two sources : ``source1`` and ``source2``
 
 
- 
 ####The job parameters configuration file
 
 The job configuration file will be something like this :
@@ -188,25 +181,25 @@ jobs {
 }
 ```
 
-- You need to define a job name that will be used as a reference to a particular job (here **job1** in this example)
-- **test-id-column** represents a column with **unique identifiers** on your **output data** for testing your application. 
+- You need to define a job name that will be used as a reference to a particular job (here ``job1`` in this example)
+- ``test-id-column`` represents a column with **unique identifiers** on your **output data** for testing your application. 
 When testing your application, if your test fails because of a particular row in your output data, this column will be used to tell you
 exactly what row is wrong. (for more information, see the Test coverage page of this wiki.)
 
     **Note** : You can choose to not define any test-id-column by erasing that line, in which case the Framework will choose the row number as the indicator
     
-- **date-column** is a column that will be added to your output data containing the date the job has been submitted. (useful for keeping history on your data computation)
-- **sources** is a list of the input data of the corresponding job.
-- **source-name** is the name of the source you defined previously in the source configuration file above.
-- **selected-columns** is a list of column that will be selected upon extracting data from your source. 
+- ``date-column`` is a column that will be added to your output data containing the date the job has been submitted. (useful for keeping history on your data computation)
+- ``sources`` is a list of the input data of the corresponding job.
+- ``source-name`` is the name of the source you defined previously in the source configuration file above.
+- ``selected-columns`` is a list of column that will be selected upon extracting data from your source. 
 It is recommended to put only the columns needed for the corresponding job for optimization purpose.
-- **drop-duplicate** is an _optional parameter_, that will determine whether we should drop any duplicates (rows with the same values for **selected-columns** columns will be dropped ).
+- ``drop-duplicate`` is an _optional parameter_, that will determine whether we should drop any duplicates (rows with the same values for ``selected-columns`` columns will be dropped ).
 
-    **Note**: The default value for **drop-duplicate** is true
+    **Note**: The default value for ``drop-duplicate`` is true
 
-We now have defined a job called **job1**, which will have as input sources **source1** and **source2**
+We now have defined a job called ``job1``, which will have as input sources ``source1`` and ``source2``
 
-Now that we have defined our configuration files, as well as our **ConfigurationDefinition** class, we can define the first component of 
+Now that we have defined our configuration files, as well as our ``ConfigurationDefinition`` class, we can define the first component of 
 our application in SampleApplication.scala.
 
 ```
@@ -223,3 +216,75 @@ The second component of your application is the Execution plan
 
 The execution plan is the most important component of our project. It represents the **transformation** logic that will
 be applied to the input data.
+
+The function defined here is a ``Map[String, ExecutionParameters]`` with the **job name** as key and an ``ExecutionParameters`` object as value
+containing our execution plan.
+
+Let's define our ``ExecutionPlan`` with a class named ``SampleExecutionPlan``
+
+As we have seen above, an ExecutionPlan is not that simple. It has a component named the ``ExecutionPipeline``, 
+which itself has a component named the ``Transformers``, so let's define all those components simultaneously.
+
+Here's how the different components build up the execution plan :
+
+
+#<img src="images/ExecutionPlan.png" width="800">
+
+From that, we can see how the components relate to each other :
+- the ``ExecutionPlan`` contains the main logic for our job. It represents a sequence of ``Pipeline``
+chained together with join operation in between, starting from sources, which is where you get your input data from
+- the ``Pipeline`` contains a sequence of ``Transformer`` chained together to form a sequence of transformations
+- the ``Transformer`` represents the transformation itself. It contains a function that transforms a ``DataFrame`` to another 
+``DataFrame``, and you guessed it, these are the usual **Spark dataframes**.
+
+So to give you a general idea, that's how for a give job, your ``ExecutionPlan`` will be used :
+
+#<img src="images/JobView.png" width="500">
+
+The ``ExecutionPlan`` takes in a list of ``DataFrame`` (one dataFrame for each source)
+
+<hr>
+
+_Let's now try to implement all these components into our application._
+
+SampleExecutionPlan.scala
+```
+class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
+
+  override val executionPipelines: ExecutionPipelines = new SampleExecutionPipelines
+
+  import executionPipelines._
+  import executionPipelines.transformers._
+
+  override def getExecutionPlan(getSource: String => EitherRP): EitherRP = ???
+}
+```
+
+<hr>
+
+SampleExecutionPipelines.scala
+```
+class SampleExecutionPipelines extends ExecutionPipelines {
+
+  override val transformers: Transformers = new SampleTransformers
+
+  import transformers._
+}
+```
+
+<hr>
+
+SampleTransformers.scala
+```
+class SampleTransformers extends Transformers {
+
+}
+```
+
+Here, we have defined three different components : 
+- The ``SampleExecutionPlan`` component that contains a function ``getExecutionPlan`` and have access
+to a ``SampleExecutionPipelines`` object and a ``SampleTransformers`` object.
+- The ``SampleExecutionPipelines`` component that will contain a ``SampleTransformers`` object and all the 
+**transformation pipelines** of your application
+- The ``SampleTransformers`` component that will contain all the **transformers** of your application
+

@@ -4,7 +4,7 @@ The reason I made this Framework was to minimize development time and allow data
 
 Here's a representation of a data processing ecosystem, and the position your project will take in it:
 
-#<img src="images/Screenshot_16.png" width="500">
+<img src="images/Screenshot_16.png" width="500">
 
 ###Defining our use case
 
@@ -58,7 +58,7 @@ There are three components to define in order to have a fully functional applica
 
 Here's a sketch of the different components in detail of our application :
 
-#<img src="images/Screenshot_16.png" width="500">
+<img src="images/Application.png" width="800">
 
 Once you've defined all those components, your application will be ready to go and be submitted.
 
@@ -228,7 +228,7 @@ which itself has a component named the ``Transformers``, so let's define all tho
 Here's how the different components build up the execution plan :
 
 
-#<img src="images/ExecutionPlan.png" width="800">
+<img src="images/ExecutionPlan.png" width="800">
 
 From that, we can see how the components relate to each other :
 - the ``ExecutionPlan`` contains the main logic for our job. It represents a sequence of ``Pipeline``
@@ -239,15 +239,15 @@ chained together with join operation in between, starting from sources, which is
 
 So to give you a general idea, that's how for a give job, your ``ExecutionPlan`` will be used :
 
-#<img src="images/JobView.png" width="500">
+<img src="images/JobView.png" width="500">
 
 The ``ExecutionPlan`` takes in a list of ``DataFrame`` (one dataFrame for each source)
 
-<hr>
+&nbsp;
 
 _Let's now try to implement all these components into our application._
 
-SampleExecutionPlan.scala
+**SampleExecutionPlan.scala**
 ```
 class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
 
@@ -262,7 +262,7 @@ class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
 
 <hr>
 
-SampleExecutionPipelines.scala
+**SampleExecutionPipelines.scala**
 ```
 class SampleExecutionPipelines extends ExecutionPipelines {
 
@@ -274,7 +274,7 @@ class SampleExecutionPipelines extends ExecutionPipelines {
 
 <hr>
 
-SampleTransformers.scala
+**SampleTransformers.scala**
 ```
 class SampleTransformers extends Transformers {
 
@@ -284,7 +284,34 @@ class SampleTransformers extends Transformers {
 Here, we have defined three different components : 
 - The ``SampleExecutionPlan`` component that contains a function ``getExecutionPlan`` and have access
 to a ``SampleExecutionPipelines`` object and a ``SampleTransformers`` object.
+
 - The ``SampleExecutionPipelines`` component that will contain a ``SampleTransformers`` object and all the 
 **transformation pipelines** of your application
+
 - The ``SampleTransformers`` component that will contain all the **transformers** of your application
+
+We can now fill in some missing parts in our application
+
+in **SampleApplication.scala**
+```
+override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
+    "job1" -> ExecutionParameters(
+      new SampleExecutionPlan
+    )
+  )
+```
+**Note** : We have added an element to our ``executionPlans`` Map, using ``job1``
+as key. It is the exact same job name we have specified and created in our job configuration file **job_params.conf**
+
+in SampleExecutionPlan.scala
+```
+  override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
+    
+  }
+```
+
+You now have a functional execution plan. However, you currently have no transformation defined, and your
+job's execution plan is empty (shown by the empty function above). 
+
+The next step will be to fill in these components to match our needs.
 

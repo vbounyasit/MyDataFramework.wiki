@@ -154,6 +154,7 @@ submitting your Spark application.
     
 With this configuration file, you have defined two sources : ``source1`` and ``source2``
 
+&nbsp; 
 
 ### The job parameters configuration file
 
@@ -170,11 +171,11 @@ jobs {
       {
         source-name = "source1"
         selected-columns = ["col2", "col1", "col3"]
-        drop-duplicate = false
       },
       {
         source-name = "source2"
         selected-columns = ["co22", "col11", "col33"]
+        drop-duplicate = false
       }
     ]
   }
@@ -205,6 +206,8 @@ our application in SampleApplication.scala.
 ```
   override val configDefinition: ConfigDefinition = new SampleConfigDefinition
 ```
+
+&nbsp; 
 
 ### Defining the execution plan
 
@@ -251,7 +254,7 @@ _Let's now try to implement all these components into our application._
 ```
 class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
 
-  override val executionPipelines: ExecutionPipelines = new SampleExecutionPipelines
+  override val executionPipelines: SampleExecutionPipelines = new SampleExecutionPipelines
 
   import executionPipelines._
   import executionPipelines.transformers._
@@ -266,7 +269,7 @@ class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
 ```
 class SampleExecutionPipelines extends ExecutionPipelines {
 
-  override val transformers: Transformers = new SampleTransformers
+  override val transformers: SampleTransformers = new SampleTransformers
 
   import transformers._
 }
@@ -292,7 +295,7 @@ to a ``SampleExecutionPipelines`` object and a ``SampleTransformers`` object.
 
 We can now fill in some missing parts in our application
 
-in **SampleApplication.scala**
+**in SampleApplication.scala**
 ```
 override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
     "job1" -> ExecutionParameters(
@@ -303,15 +306,318 @@ override def executionPlans(implicit spark: SparkSession): Map[String, Execution
 **Note** : We have added an element to our ``executionPlans`` Map, using ``job1``
 as key. It is the exact same job name we have specified and created in our job configuration file **job_params.conf**
 
-in SampleExecutionPlan.scala
+**in SampleExecutionPlan.scala**
 ```
   override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
     
   }
 ```
 
+### Building the execution plan
+
 You now have a functional execution plan. However, you currently have no transformation defined, and your
-job's execution plan is empty (shown by the empty function above). 
+job's execution plan is empty. 
 
 The next step will be to fill in these components to match our needs.
 
+The needs for our application are as follow (defined [here](#defining-our-use-case)) : 
+
+_We want our job to get data from both tables, apply some transformations and/or aggregations on them, join them together 
+with a specific key, and apply some more transformations/aggregations before returning the result._
+
+Let's assume that ``table_1`` and ``table_2`` look like this :
+
+``table_1`` :
+
+| index_col | col1 | col2 | col3  |             
+|:---------:|:----:|:----:|:-----:|
+|     1     |  25  |  40  | text1 |
+|     2     |  35  |  46  | text2 |
+|     3     |  75  |  45  | text2 |
+|     4     |  157 |  78  | text2 |
+|     5     |  457 |  10  | text2 |
+|     6     |  120 |  11  | text3 |
+
+<hr>
+
+``table_2``:
+
+| index_col | col22 | col11 | col33 | col44 |
+|:---------:|:-----:|:-----:|:-----:|:-----:|
+|     1     |  100  |  200  |  300  |  500  |
+|     2     |  100  |  200  |  300  |  350  |
+|     2     |   70  |   15  |   30  |   45  |
+|     2     |   0   |  120  |  125  |  500  |
+|     3     |   10  |   15  |   20  |  456  |
+|     3     |   20  |  254  |   30  |  155  |
+|     4     |   10  |   15  |   20  |  712  |
+|     5     |   10  |   15  |   30  |  555  |
+|     6     |   90  |   15  |   65  |  451  |
+
+
+#### Defining the transformations
+
+Let's give a little more assumptions on what we want our application to do :
+
+- We want to extract all the columns of ``table_1``.
+- We want to extract from ``table_1`` only the data with ``text2`` value in ``col3``.
+- For ``table_1``, We want to multiply values of ``col1`` by 5 and the values of 
+``col2`` by 2.
+- We want to extract the columns ``col22``, ``col11``, ``col33`` from ``table_2`` and keep duplicates.
+- For ``table_2``, we want to multiply the values of ``col33`` by the corresponding value of ``col11``
+and ``col22``.
+- For ``table_2`` we want to sum all the values in ``col33`` and call it ``sum_of_col33`` by te key defined in ``index_col``, only keeping those two
+columns in the result.
+- We want to perform **an inner join** the resulting DataFrames obtained from ``table_1`` and ``table_2`` on ``index_col`` key.
+- In the resulting DataFrame, we want to multiply the values of ``sum_of_col33`` with the corresponding ``col1`` value, and call the new column ``result``
+- In the resulting DataFrame, We want to only keep the rows with value of ``result`` greater than ``todo``
+
+**We have defined a lot of things here. I suggest you come back to these as we create the different component to have a better understanding of the transformations.**
+
+&nbsp;
+
+To satisfy this requirement, we will start by creating our transformers, represented by case classes :
+
+```
+class SampleTransformers extends Transformers {
+  import org.apache.spark.sql.functions._
+
+  case class FilterOnTable1() extends Transformer {
+    override def transform(dataFrame: DataFrame): DataFrame = dataFrame.where(col("col3") === "text2")
+  }
+
+  case class MultiplyByFactor(columnName: String, factor: Int) extends Transformer {
+    override def transform(dataFrame: DataFrame): DataFrame = dataFrame.withColumn(columnName, col(columnName) * factor)
+  }
+
+  case class MultiplyByColumn(columnName: String, multiplyByColumn: String) extends Transformer {
+    override def transform(dataFrame: DataFrame): DataFrame = dataFrame.withColumn(columnName, col(columnName) * col(multiplyByColumn))
+  }
+
+  case class SumByColumn(keyColumn: String, columnToSum: String) extends Transformer {
+    override def transform(dataFrame: DataFrame): DataFrame = dataFrame.groupBy(keyColumn).sum(columnToSum).as(s"sum_of_$columnToSum")
+  }
+
+  case class KeepGreaterThan(columnName: String, thresholdValue: Int) extends Transformer {
+    override def transform(dataFrame: DataFrame): DataFrame = dataFrame.where(col(columnName) >= thresholdValue)
+  }
+}
+```
+
+- ``FilterOnTable1`` will keep all the rows which values in ``col3`` is equal to ``text2``.
+
+- ``MultiplyByFactor`` takes in two parameters ``columnName`` and ``factor`` and for each row
+replace the value of ``columnName`` with the value multiplied by ``factor``.
+
+- ``MultiplyByColumn`` takes in two parameters ``columnName`` and ``multiplyByColumn`` and for each row
+replace the value of ``columnName`` with the value multiplied by the value of column ``multiplyByColumn``.
+
+- ``SumByColumn`` tales in two parameters ``keyColumn`` and ``columnToSum`` and sum all the values of 
+``columnToSum`` after grouping them by ``keyColumn``, and put the result in a column named ``s"sum_of_$columnToSum"``.
+
+- ``KeepGreaterThan`` takes two parameters ``columnName`` and ``thresholdValue`` and will keep 
+all the rows which value in ``columnName`` is greater than ``thresholdValue``.
+
+- ``RenameColumn`` takes two parameters ``columnName`` and ``newColumnName`` and will rename the column ``columnName``
+to ``newColumnName```.
+
+**Note**: Some things can be done in a better way (such as making a general Filter transformer, or putting more operations in a single transformer), 
+but for better understanding, I have created the transformers this way.
+
+We now have our transformers ready, but we still need to fill in our execution plan.
+
+After setting up your transformers, we need to setup our transformation pipelines.
+
+```
+class SampleExecutionPipelines extends ExecutionPipelines {
+
+  override val transformers: SampleTransformers = new SampleTransformers
+
+  import transformers._
+
+  val table1Pipeline1 = Pipeline(
+    FilterOnTable1()
+  )
+  val table1Pipeline2 = Pipeline(
+    MultiplyByFactor("col1", 5),
+    MultiplyByFactor("col2", 2)
+  )
+  val table2Pipeline = Pipeline(
+    MultiplyByColumn("col33", "col11"),
+    MultiplyByColumn("col33", "col22")
+  )
+  val table2AggregationPipeline = Pipeline(
+    SumByColumn("index_col", "col33")
+  )
+  val postJoinPipeline = Pipeline(
+    MultiplyByColumn("sum_of_col33", "col1"),
+    RenameColumn("sum_of_col33", "result"),
+    KeepGreaterThan("result", 100)//todo
+  )
+}
+```
+
+A pipeline is just a sequence of Transformer objects in a Pipeline object. To define one, you
+simply have to declare a pipeline as a ``val`` that will be used by the execution plan.
+
+Let's now define our last component of the transformation logic : the ``ExecutionPlan``
+
+**in SampleExecutionPlan.scala**
+```
+  import executionPipelines._
+  import executionPipelines.transformers._
+  
+override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
+
+}
+```
+**Note**: the two imports ``import executionPipelines._`` and ``import executionPipelines.transformers._`` allow us to 
+call any pipeline or transformer directly by their variable names, or case class name without having to worry about
+importing them. You can see similar imports in ``SampleExecutionPipelines.scala``
+
+Before we start, there are a few things we haven't covered in the requirements :
+- We want to extract all the columns of ``table_1``.
+- We want to extract the columns ``col22``, ``col11``, ``col33`` from ``table_2`` and keep duplicates.
+
+So we need to make sure that the parameters in ``jobs_param.conf`` are correctly set :
+
+```
+    sources = [
+      {
+        source-name = "source1"
+        selected-columns = ["index_col", "col2", "col1", "col3"]
+      },
+      {
+        source-name = "source2"
+        selected-columns = ["index_col", "co22", "col11", "col33"]
+        drop-duplicate = false
+      }
+    ]
+```
+
+We can now build our ``ExecutionPlan`` in accordance to our use case (defined [here](#defining-the-transformations)) :
+
+```
+import com.vbounyasit.bigdata.transform.TransformOps._
+
+override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
+    val source1Pipeline = getSource("source1") ==> table1Pipeline1 ==> table2Pipeline
+    val source2Pipeline = getSource("source2") ==> table2Pipeline ==> table2AggregationPipeline
+    val result = ???
+    result
+}
+```
+There are quite a few things to note here :
+- The ``getSource`` function returns a pipeline that starts from the source you specify. The sources are the 
+compulsory entry point of any ``ExecutionPlan``. The source you provide is the name of the source you have 
+defined in ``sources.conf`` previously, which are respectively ``source1`` and ``source2``.
+
+- The ``==>`` operator allows you to chain multiple Pipeline objects or any type of transformation object one after another.
+For example, ``table1Pipeline1 ==> table2Pipeline`` represents one Pipeline that will concatenate the transformations in `table2Pipeline`
+with the ones in ``table1Pipeline1``. There are other operations we can perform in our ``ExecutionPlan`` which we will get more familiar with as we progress.
+
+- It is **very important** to add ``import com.vbounyasit.bigdata.transform.TransformOps._`` in your imports, as it will provide you
+with all the necessary operations you will need in your ``ExecutionPlan``.
+
+Note: You can check [this section]() to see different approach that could make your ``ExecutionPlan`` building a lot faster and boilerplate-free.
+
+We have implemented the first part of our ``ExecutionPlan`` : Source extraction and initial transformations.
+However, according to our use case's needs, we still need to join these two pipelines, and perform a third transformation before obtaining our result.
+
+#### Defining a Joiner
+
+In order to join two pipelines, we need to define a ``Joiner``. It's a class that will define all the needed information for a **join operation** (join keys, join type, etc..)
+
+```
+class SampleJoiner extends Joiner {
+  override val keys: List[JoinKey] = List(
+    CommonKey("index_col")
+  )
+  override val joinType: String = "inner"
+}
+```
+
+To define a ``Joiner``, there are two things you need to be familiar with. Here's a preview of the classes ``Joiner`` and 
+``JoinKey`` in my Framework : 
+
+**Joiner.scala**
+```
+trait Joiner {
+  val keys: List[JoinKey]
+
+  val joinType: String = "left"
+
+  val joinPredicate: Option[Column] = None
+
+  val postJoinTransformer: Option[DataFrame => DataFrame] = None
+}
+```
+
+**JoinKey.scala**
+```
+object JoinerKeys {
+  sealed trait JoinKey
+
+  case class CommonKey(key: String) extends JoinKey
+
+  case class KeyProjection(leftKey: String, rightKey: String, resultKey: String) extends JoinKey
+}
+```
+
+For ``Joiner`` :
+
+- ``keys`` represent the list of keys involved in your join operation
+
+- ``joinType`` represent your join operation's type (``left`` as default value)
+
+- ``joinPredicate`` is quite complex. When performing a join operation, you actually provide **predicates**. The 
+join keys you define are actually seen as 'predicates'. While joining two DataFrames, to match two rows, Spark will check 
+whether the key column's value in the first DataFrame is equal to the one in the second DataFrame. 
+``joinPredicate`` allows you to add in custom predicates, if joining by matching keys isn't enough. 
+
+    For example, you could write 
+    ```
+    override val joinPredicate: Option[Column] = Some(
+        col("sum_of_col33") >= 250
+    )
+    ```
+    which would add an additional condition to your join operation
+    
+    Note : Be aware that adding in a condition in ``joinPredicate`` does not yield the same result as 
+    performing your usual join operation, and then applying a ``dataFrame.where()`` transformation with this same
+    condition
+    
+- ``postJoinTransformer`` represents a ``DataFrame => DataFrame`` function that will be applied immediately after your 
+join operation. Sometimes, you would want to apply some 'data cleaning' transformation, not explicitly required by your use case, 
+and you would not want to make a transformer for it nor display it on your ``ExecutionPlan``. This is the purpose of this function.
+
+The only compulsory parameter to define in a join operation is ``keys``.
+
+For ``JoinKey`` :
+
+- You have two different types of join key : ``CommonKey`` and ``KeyProjection``, respectively created for two separate cases:
+    - ``CommonKey`` will be used when the key on both joined dataFrames have the same name. In this example, we have 
+    ``index_col`` on ``table_1`` and ``table_2``, so a ``CommonKey`` will be used.
+    - ``KeyProjection`` will be used when the key on both joined dataFrames have different names. You will have
+    to provide the ``leftKey``, ``rightKey``, and ``resultKey`` (the name of the key column after the join operation) parameters.
+    
+Now that we have our ``Joiner``, let's complete our ``ExecutionPlan``:
+
+**In SampleExecutionPlan.scala**
+```
+import com.vbounyasit.bigdata.transform.TransformOps._
+
+override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
+    val source1Pipeline = getSource("source1") ==> table1Pipeline1 ==> table2Pipeline
+    val source2Pipeline = getSource("source2") ==> table2Pipeline ==> table2AggregationPipeline
+    
+    val result = source1Pipeline.join(source2Pipeline, new SampleJoiner)
+    result ==> postJoinPipeline
+}
+```
+
+### Defining output data persistence strategy
+
+
+
+### In-Depth explanation of the execution plan creation

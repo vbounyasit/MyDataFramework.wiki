@@ -617,7 +617,102 @@ override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
 ```
 
 ### Defining output data persistence strategy
+The hardest part of the application is done. However, things are not quite over yet. Indeed, we have 
+defined our ``ExecutionPlan``, and our application class should look like this :
+
+```
+object SampleApplication extends SparkApplication {
+
+  override val configDefinition: ConfigDefinition = new SampleConfigDefinition
+
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
+    "job1" -> ExecutionParameters(
+      new SampleExecutionPlan
+    )
+  )
+
+  override def load(dataFrame: DataFrame,
+                    database: String,
+                    table: String,
+                    optionalJobParameters: OptionalJobParameters[Nothing, Nothing]): Unit = ???
+}
+```
+
+We still need to define the last bit of it : the ``load`` method. This method will be called after the output DataFrame
+has been computed by the ``ExecutionPlan``, and will perform any action you want on the output DataFrame.
+It takes multiple parameters : 
+- The ``dataFrame`` parameter is the output DataFrame obtained after transformation
+- The ``database`` and ``table`` parameters are the name of the output database and table to persist the resulting DataFrame in.
+(these are provided by the user while submitting the Spark application as command line arguments)
+- The ``optionalJobParameters`` parameter represents custom parameters such as **custom arguments** or **custom configuration files**.
+(You can leave its type to ``OptionalJobParameters[Nothing, Nothing]``, as we will not be using custom parameters
+in this example. However, this concept will be discussed later on)
+
+Basically, all you should need to perform your post-processing action is these parameters as well as a ``SparkSession``, and this can be obtained from 
+the ``dataFrame`` parameter as ``dataFrame.sparkSession``. We will define this method with a simple ``show()`` one, but you can 
+override this method with anything you want.
+
+```
+override def load(dataFrame: DataFrame,
+                  database: String,
+                  table: String,
+                  optionalJobParameters: OptionalJobParameters[Nothing, Nothing]): Unit = {
+    dataFrame.show()
+}
+```
+
+We are now done with our application, and can submit it to the cluster to process our data !
+
+#### Submitting your application
+Submitting our application has a few requirements. You need to fill in a few command line arguments to correctly
+submit your job. These different parameters go as follow : 
+- ``--output_table`` : The output table to write the result to. The argument format should be ``<database>.<table>``
+- ``--env``: The environment where the sources will be taken from. The available environments are defined in the ``sources.conf`` configuration file. For our example, 
+the available environments are ``dev``, ``test``, ``staging``, ``prod``.
+
+So for our application, submitting our application with input sources extracted from our production environment and 
+output source saved in ``db1.job1_result``, we would launch this command : 
 
 
+``spark-submit ... --output_table db1.job1_result --env prod`` 
+
+
+_With ``...`` being the usual Spark parameters you would 
+provide depending on your ecosystem._
 
 ### In-Depth explanation of the execution plan creation
+
+You must have noticed that we have created transformers, pipelines and variables to implement our 
+``ExecutionPlan``. This is mainly designed for large jobs with a lot of complex logic. However, it becomes quite 
+annoying if we want to write quick and simple jobs on the fly. 
+
+This section's objective is to give you a quick ``alternative`` to create your ``ExecutionPlan``
+
+The main idea is that, instead of defining and chaining pipelines with the ``==>`` operator, you can just use the transformers, or even 
+``DataFrame => DataFrame`` functions.
+
+The following examples are valid and will return the same thing : 
+
+```
+getSource("source1") ==> table1Pipeline1 ==> table2Pipeline
+```
+
+```
+getSource("source1") ==> table1Pipeline1 ==> MultiplyByFactor("col1", 5) ==> MultiplyByFactor("col2", 2)
+```
+
+```
+val multFunc = (dataFrame: DataFrame) => dataFrame.withColumn("col2", col("col2") * 2)
+  
+getSource("source1") ==> table1Pipeline1 ==> MultiplyByFactor("col1", 5) ==> multFunc
+```
+
+You can chain any kind of transformations together as long as their type is either ``Pipeline``, ``Transformer`` or 
+``DataFrame => DataFrame`` function.
+
+&nbsp;
+
+You should now be able to write your own Spark application based on this Framework efficiently.
+
+However, you are still missing a significant piece to be able to send your application into production : **Test coverage** .
+This will be discussed in the next chapter : [Writing Unit and Integration tests]()

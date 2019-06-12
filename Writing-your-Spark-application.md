@@ -697,9 +697,13 @@ The following examples are valid and will return the same thing :
 getSource("source1") ==> table1Pipeline1 ==> table2Pipeline
 ```
 
+<hr>
+
 ```
 getSource("source1") ==> table1Pipeline1 ==> MultiplyByFactor("col1", 5) ==> MultiplyByFactor("col2", 2)
 ```
+
+<hr>
 
 ```
 val multFunc = (dataFrame: DataFrame) => dataFrame.withColumn("col2", col("col2") * 2)

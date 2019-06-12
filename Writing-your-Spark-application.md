@@ -4,7 +4,7 @@ The reason I made this Framework was to minimize development time and allow data
 
 Here's a simple sketch of a data processing ecosystem example, and the position your project will take in it:
 
-<img src="images/ecosystem.png" width="500">
+<img src="images/ecosystem.png" width="500" margin="auto">
 
 ## Defining our use case
 

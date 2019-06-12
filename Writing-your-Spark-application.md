@@ -719,4 +719,4 @@ You can chain any kind of transformations together as long as their type is eith
 You should now be able to write your own Spark application based on this Framework efficiently.
 
 However, you are still missing a significant piece to be able to send your application into production : **Test coverage** .
-This will be discussed in the next chapter : [Writing Unit and Integration tests]()
+This will be discussed in the next chapter : [Writing Unit and Integration tests](https://github.com/vbounyasit/Rift-ETL/wiki/Writing-Unit-and-Integration-tests)

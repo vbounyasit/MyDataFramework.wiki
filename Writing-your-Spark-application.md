@@ -1,10 +1,10 @@
 _Now that you have your project setup and ready, we will tackle the main topic of this wiki : Understanding this Framework, and how to use it._
 
-The reason I made this Framework was to minimize development time and allow data engineer to focus on the key functionality of their project : **the transformation logic**
+The reason I made this Framework was to minimize development time and allow data engineers to focus on the key functionality of their project : **the transformation logic**
 
-Here's a representation of a data processing ecosystem, and the position your project will take in it:
+Here's a simple sketch of a data processing ecosystem example, and the position your project will take in it:
 
-<img src="images/Screenshot_16.png" width="500">
+<img src="images/ecosystem.png" width="700">
 
 ## Defining our use case
 

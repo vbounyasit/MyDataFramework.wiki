@@ -72,7 +72,7 @@ There are essentially only one library to import, as Spark and Scala libraries a
         <dependency>
             <groupId>io.github.vbounyasit</groupId>
             <artifactId>dataflow</artifactId>
-            <version>1.8.1-SNAPSHOT</version>
+            <version>1.0.0-SNAPSHOT</version>
         </dependency>
     </dependencies>
 ```

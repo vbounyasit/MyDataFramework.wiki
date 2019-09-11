@@ -185,7 +185,7 @@ jobs {
 - You need to define a job name that will be used as a reference to a particular job (here `job1` in this example)
 - `test-id-column` represents a column with **unique identifiers** on your **output data** for testing your application. 
 When testing your application, if your test fails because of a particular row in your output data, this column will be used to tell you
-exactly what row is wrong. (for more information, see the [Test coverage](https://github.com/vbounyasit/Rift-ETL/wiki/Writing-Unit-and-Integration-tests) page of this wiki.)
+exactly what row is wrong. (for more information, see the [Test coverage](https://github.com/vbounyasit/DataFlow/wiki/Writing-Unit-and-Integration-tests) page of this wiki.)
 
     **Note** : You can choose to not define any `test-id-column` by erasing that line, in which case the Framework will choose the row number as the indicator
     
@@ -646,7 +646,7 @@ It takes multiple parameters :
 (these are provided by the user while submitting the Spark application as command line arguments)
 - The `optionalJobParameters` parameter represents custom parameters such as **custom arguments** or **custom configuration files**.
 (You can leave its type to `OptionalJobParameters[Nothing, Nothing]`, as we will not be using custom parameters
-in this example. However, this concept will be discussed later on [here](https://github.com/vbounyasit/Rift-ETL/wiki/Defining-custom-parameters-for-your-jobs))
+in this example. However, this concept will be discussed later on [here](https://github.com/vbounyasit/DataFlow/wiki/Defining-custom-parameters-for-your-jobs))
 
 Basically, all you should need to perform your post-processing action is these parameters as well as a `SparkSession`, and this can be obtained from 
 the `dataFrame` parameter as `dataFrame.sparkSession`. We will define this method with a simple `show()` one, but you can 
@@ -719,4 +719,4 @@ You can chain any kind of transformations together as long as their type is eith
 You should now be able to write your own Spark application based on this Framework efficiently.
 
 However, you are still missing a significant piece to be able to send your application into production : **Test coverage** .
-This will be discussed in the next chapter : [Writing Unit and Integration tests](https://github.com/vbounyasit/Rift-ETL/wiki/Writing-Unit-and-Integration-tests)
+This will be discussed in the next chapter : [Writing Unit and Integration tests](https://github.com/vbounyasit/DataFlow/wiki/Writing-Unit-and-Integration-tests)

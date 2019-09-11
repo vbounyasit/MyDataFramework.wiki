@@ -1,4 +1,4 @@
-Welcome to the Rift-ETL wiki!
+Welcome to the DataFlow wiki!
 
 _This section will provide you with all the knowledge required to setup and efficiently write your ETL projects with test coverage.
 After reading this documentation, you should be familiar with using this Framework, and be able to cover most of your use cases._
@@ -71,7 +71,7 @@ There are essentially only one library to import, as Spark and Scala libraries a
     <dependencies>
         <dependency>
             <groupId>io.github.vbounyasit</groupId>
-            <artifactId>rift-etl</artifactId>
+            <artifactId>dataflow</artifactId>
             <version>1.8.1-SNAPSHOT</version>
         </dependency>
     </dependencies>
@@ -104,7 +104,7 @@ However, you need to add a build library support for maven, for compiling scala 
 
 Voila, you now have a Scala project ready, with all the necessary libraries to start making your own ETL project !
 
-[Head to the next section of the wiki to get started with coding](https://github.com/vbounyasit/Rift-ETL/wiki/Writing-your-Spark-application)
+[Head to the next section of the wiki to get started with coding](https://github.com/vbounyasit/DataFlow/wiki/Writing-your-Spark-application)
 
 &nbsp;
 

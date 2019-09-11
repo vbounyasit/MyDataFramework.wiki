@@ -23,6 +23,7 @@ and another `.json` file for your expected output data, and launch the `TestGene
 
 **Note**: The following showcased classes will be created in the`test/scala` folder.
 
+
 ### Setting up Integration tests
 There will be one integration test per for each job defined in `jobs_params.conf`. In order to set this up, you will need to create two
 components : 
@@ -602,5 +603,24 @@ With all these components, you now have an application with good test coverage r
 
 **Note**: To run your Integration tests and Unit tests, simply run the `SampleTestGenerator` and `SampleUnitTestGenerator` classes.
 
-The [last chapter of this wiki](https://github.com/vbounyasit/Rift-ETL/wiki/Defining-custom-parameters-for-your-jobs) is about defining custom arguments or custom configuration files, in case you want to 
+#### Configuring the logging properties
+
+Before we finish with this chapter, there's still something I recommend you doing : **configuring your logging format**. 
+It will make your logging cleaner, add a time stamp for each logs and filter some annoying and unnecessary logs.
+
+Create a `log4j.properties` in your `src/main/resources` folder : 
+
+```
+log4j.rootLogger=INFO, console
+log4j.appender.console=org.apache.log4j.ConsoleAppender
+log4j.appender.console.Target=System.err
+log4j.appender.console.layout=org.apache.log4j.PatternLayout
+log4j.appender.console.layout.ConversionPattern=%d{yyyy-MM-dd HH:mm:ss.SSS} %-5p [%c] - %m%n
+# SPARK-9183: Settings to avoid annoying messages when looking up nonexistent UDFs in SparkSQL with Hive support
+log4j.logger.org.apache.hadoop.hive.metastore.RetryingHMSHandler=FATAL
+log4j.logger.org.apache.hadoop.hive.ql.exec.FunctionRegistry=ERROR
+log4j.logger.com.vbounyasit=INFO
+```
+
+The [last chapter of this wiki](https://github.com/vbounyasit/DataFlow/wiki/Defining-custom-parameters-for-your-jobs) is about defining custom arguments or custom configuration files, in case you want to 
 have more than the default command line arguments, or configuration files implemented, and would like to add your own parameters.

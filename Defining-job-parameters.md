@@ -179,7 +179,7 @@ Whichever you have defined will be available, and whichever you haven't, will re
 After changing `SampleExecutionPlan` constructor, you will have to also change the content of your `executionPlans` 
 function in `SampleApplication.scala` : 
 
-```
+```scala
   override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = Map(
     "job1" -> ExecutionParameters[SampleAppConf, SampleArgs](
       params => new SampleExecutionPlan(params),

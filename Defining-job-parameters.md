@@ -1,4 +1,4 @@
-_While you are writing your Spark application, you may encounter some cases where you will need to run the same job, but in different 
+_While you are writing your Spark application, you may encounter some cases where you will need to run the same job, in different 
 situations (processing data collected at a certain date, doing some data cleaning before, etc). 
 To achieve this, you will need to define different parameters that will be provided beforehand, and will be taken into account in your pipelines._
 
@@ -30,31 +30,171 @@ To define such parameters, you will need to be clear on three things :
 - Default values for those parameters, in case they are not provided (we will choose today's date as default value for both).
 - A validation rule that will check whether the value provided is in accordance with our need (we want our parameters in the `yyyy-MM-dd` format).
 
-With this in mind, it is fairly easy to define what we want. First, we need to create a class that will inherit `ArgumentsConfiguration` :
+With this in mind, it is fairly straightforward to define what we want. First, we need to create a case class that will represent our `Arguments` object : 
+
+`SampleArgs.scala`
+```
+case class SampleArgs(startDate: String, endDate: String)
+``` 
+
+Then, we need to create a class that will inherit `ArgumentsConfiguration`, with generic type our `SampleArgs` class:
 
 `SampleArgumentsConf.scala`
-```scala
+```
 class SampleArgumentConf extends ArgumentsConfiguration[SampleArgs]{
 
   override val name: String = "Sample arguments"
 
-  override val defaultArguments: SampleArgs = SampleArgs(DateUtils.today(datePattern.pattern), DateUtils.today(datePattern.pattern))
+  override val defaultArguments: SampleArgs = SampleArgs(DateUtils.today("yyyy-MM-dd"), DateUtils.today("yyyy-MM-dd"))
 
   override val argumentsConfiguration: Map[String, ArgumentDefinition[SampleArgs]] = Map(
     "start-date" -> ArgumentDefinition(
       description = "The start date to filter data by",
-      argumentMapping = (param, arg) => arg.copy(startDate = param),
-      paramValidation = Some(ParamValidation(param => DateUtils.isValidDate(param, datePattern.pattern), s"The provided argument must be in format ${datePattern.pattern}"))
+      argumentMapping = (paramValue, arg) => arg.copy(startDate = paramValue),
+      paramValidation = Some(ParamValidation(paramValue => DateUtils.isValidDate(paramValue, "yyyy-MM-dd"), "The provided argument must be in format 'yyyy-MM-dd'"))
     ),
     "end-date" -> ArgumentDefinition(
       description = "The end date to filter data by",
-      argumentMapping = (param, arg) => arg.copy(endDate = param),
-      paramValidation = Some(ParamValidation(param => DateUtils.isValidDate(param, datePattern.pattern), s"The provided argument must be in format ${datePattern.pattern}"))
+      argumentMapping = (paramValue, arg) => arg.copy(endDate = paramValue),
+      paramValidation = Some(ParamValidation(paramValue => DateUtils.isValidDate(paramValue, "yyyy-MM-dd"), "The provided argument must be in format 'yyyy-MM-dd'"))
     )
   )
 }
 ```
 
 
+Let's take a look at this piece of code : 
 
-Under construction...
+- `extends ArgumentsConfiguration[SampleArgs]` will allow us to define the case class that will represent our parameters and inherit our class from `ArgumentsConfiguration`.
+- `name` is the name of our set of parameters.
+- `defaultArguments` will be an instance of `SampleArgs` that will contain a default value for **each** of our parameters. In the 
+event that any of them isn't provided, those values will be used. `DateUtils.today("yyyy-MM-dd")` is an utility function from the `DateUtils` 
+class in DataFlow that will retrieve, according to a pattern, the current date.
+- `argumentsConfiguration` is where everything is defined.
+
+`argumentsConfiguration` is a `Map[String, ArgumentDefinition[SampleArgs]]`, where each element will be in this form : 
+
+```
+    (parameter name) -> ArgumentDefinition(
+      description = (parameter description),
+      argumentMapping = (mapping function),
+      paramValidation = (validation rule)
+    ),
+```
+
+- `parameter name` is the keyword used as command line argument to define our parameter.
+- `description` is a short description of the parameter for unfamiliar users.
+- `argumentMapping` is a little more complicated : it's a `(String, SampleArgs) => SampleArgs` function, that will take in whatever value is 
+provided for this parameter as `String`, a `SampleArgs`(`arg`) object, and return the resulting `SampleArgs` object containing our parameter value (`paramValue`).
+
+    In our example, `(paramValue, arg) => arg.copy(startDate = paramValue)` will simply take our `SampleArgs` object and set its `startDate` value to our 
+    parameter value.
+    
+    **_Good to know_**: `copy` is a case class function, and will set any attribute inside that case class to whatever value we want. To ensure immutability in 
+    this operation, as a functional language, Scala must create a new "copy" of our case class with its attributes updated.
+
+- `paramValidation` represents the validation rule the parameter value will have to abide by in order to be accepted.
+   - It's an attribute of type `Option[ParamValidation]`
+   - `ParamValidation` prototype is `case class ParamValidation(validate: String => Boolean, failureMessage: String)`. `validate` is a function that takes in 
+   our parameter value, and return a boolean representing the validation rule. 
+   - `failureMessage` is the message sent if the parameter value is invalid.
+   
+   With this in mind, we fill this attribute with 
+   ```
+   Some(ParamValidation(paramValue => DateUtils.isValidDate(paramValue, "yyyy-MM-dd"), "The provided argument must be in format 'yyyy-MM-dd'"))
+   ```
+   where `DateUtils.isValidDate` is a function that checks whether a value follows a certain format.
+   
+   **Note**: The `paramValidation` attribute is completely optional. If not provided, no validation rule will be applied and the parameter will be 
+   accepted regardless of its value.
+
+Defining this `ArgumentsConfiguration` class is the hardest part of the work. What we need to do now is integrate our `SampleArgs` object into our `ExecutionPlan` in order to 
+make our processing pipeline use those parameters. This will be discussed after the next paragraph.
+
+## Defining custom parameters in a configuration file    
+
+You can rest assured, because this section is way easier to understand than the previous one.
+
+Aside from defining command line arguments that will be provided on the fly, you might also want to define some parameters in a configuration file (`.conf`) 
+that could regroup for example some configuration constant values that you are unlikely to change many times in the future, or for some other reasons.
+
+With DataFlow, you can do that by :
+- Create a case class that will represent the configuration parameters extracted from our file, `SampleAppConf.scala`:
+
+    ```
+    case class SampleAppConf(param1: Int, param2: String)
+    ``` 
+- Create a configuration file that will contain our parameters,
+    `sample_parameters.conf`:
+    ``` 
+    param1: 0
+    param2: "test"
+    ```
+- Override the `applicationConf` value in `SampleConfigDefinition.scala` :
+    ```
+    import pureconfig.generic.auto._
+    
+      override val applicationConf: ApplicationConf[SampleAppConf] = Some(
+        ApplicationConfData("sample_parameters", pureconfig.loadConfig[SampleAppConf])
+      )
+    ```
+    The `applicationConf` value is an `Option[ApplicationConfData]` (`ApplicationConf` is just a type alias). 
+    Where `ApplicationConfData` prototype is defined as 
+    ```
+    case class ApplicationConfData[T](configFileName: String, pureconfigLoaded: PureConfigLoaded[T])
+    ```
+    - `configFileName` is the name of the file the parameters will be saved in.
+    - `pureconfigLoaded` is, to make it simple, the parameters loaded through the `PureConfig` library. you just have to call the 
+    `loadConfig` function from it and provide it with your config case class `SampleAppConf`.
+    
+After doing this, you should be all set with your custom configuration parameters. The only thing remaining is being able to use those parameters in our
+`ExecutionPlan`, which will be discussed in the next paragraph.
+
+## Putting all the pieces together
+
+If you have defined either custom command line arguments, or parameters loaded through a config file, or both, you will have to integrate them into your 
+processing pipelines, or `ExecutionPlan`. 
+
+In order to do that, you will have to change a few things :
+
+`SampleExecutionPlan.scala`
+```
+class SampleExecutionPlan(optionalParameters: OptionalJobParameters[SampleAppConf, SampleArgs])(implicit spark: SparkSession) extends ExecutionPlan
+```
+
+We added an attribute `optionalParameters` to `SampleExecutionPlan` which prototype is defined as :
+
+```
+case class OptionalJobParameters[Config, Argument](applicationConfig: Option[Config],
+                                                     arguments: Option[Argument])
+```
+
+This attribute will available in your execution plan, where you will be able to use it as you see fit. It contains two optional parameters, `SampleAppConf` and `SampleArgs`.
+Whichever you have defined will be available, and whichever you haven't, will return `None`.
+
+After changing `SampleExecutionPlan` constructor, you will have to also change the content of your `executionPlans` 
+function in `SampleApplication.scala` : 
+
+```
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = Map(
+    "job1" -> ExecutionParameters[SampleAppConf, SampleArgs](
+      params => new SampleExecutionPlan(params),
+      Some(new SampleArgumentConf)
+    )
+  )
+```
+
+What changed here, is that instead of simply providing our `ExecutionPlan`, we provide an
+`OptionalJobParameters[SampleAppConf, SampleArgs] => ExecutionPlan` function, where the input of it will just 
+be given to our `SampleExecutionPlan` constructor. Moreover, we need to provide a second parameter,
+ an `Option[ArgumentsConfiguration[SampleArgs]]`. That will be an instance of the `SampleArgumentConf` we created
+ previously.
+
+
+This is all you need to know about defining custom parameters for your application. 
+
+This chapter concludes our wiki documentation on DataFlow, and you should be ready to create efficient 
+and great projects with this Framework. 
+
+If you want to see a concrete example, step by step of the creation of a project based on DataFlow, you can 
+head to my second repository, which will contain a project based on this Framework [here](https://github.com/vbounyasit/DataFlow-projects/wiki).

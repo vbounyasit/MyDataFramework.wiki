@@ -42,7 +42,7 @@ object SampleApplication extends SparkApplication {
 
   override val configDefinition: ConfigDefinition = ???
 
-  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = ???
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = ???
 
   override def load(dataFrame: DataFrame,
                     database: String,
@@ -214,7 +214,7 @@ our application in **SampleApplication.scala**.
 The second component of your application is the Execution plan
 
 ```
-  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = ???
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = ???
 ```
 
 The execution plan is the most important component of our project. It represents the **transformation** logic that will
@@ -297,7 +297,7 @@ We can now fill in some missing parts in our application
 
 **in SampleApplication.scala**
 ```
-override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
+override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = Map(
     "job1" -> ExecutionParameters(
       new SampleExecutionPlan
     )
@@ -625,7 +625,7 @@ object SampleApplication extends SparkApplication {
 
   override val configDefinition: ConfigDefinition = new SampleConfigDefinition
 
-  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = Map(
     "job1" -> ExecutionParameters(
       new SampleExecutionPlan
     )

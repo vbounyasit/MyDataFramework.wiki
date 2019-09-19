@@ -37,7 +37,7 @@ With this in mind, it is fairly straightforward to define what we want. First, w
 case class SampleArgs(startDate: String, endDate: String)
 ``` 
 
-Then, we need to create a class that will inherit `ArgumentsConfiguration`, with generic type our `SampleArgs` class:
+Then, we need to create a class that will inherit `ArgumentsConfiguration`, with as generic type our `SampleArgs` class:
 
 `SampleArgumentsConf.scala`
 ```
@@ -83,22 +83,26 @@ class in DataFlow that will retrieve, according to a pattern, the current date.
 ```
 
 - `parameter name` is the keyword used as command line argument to define our parameter.
-- `description` is a short description of the parameter for unfamiliar users.
-- `argumentMapping` is a little more complicated : it's a `(String, SampleArgs) => SampleArgs` function, that will take in whatever value is 
-provided for this parameter as `String`, a `SampleArgs`(`arg`) object, and return the resulting `SampleArgs` object containing our parameter value (`paramValue`).
+- `description` is a short description of the parameter's purpose.
+- `argumentMapping` is a little more complicated : it's a `(String, SampleArgs) => SampleArgs` function, with as inputs the value of our parameter as `String`, and a `SampleArgs`(`arg`) object, and return the resulting `SampleArgs` object containing our parameter value (`paramValue`).
 
-    In our example, `(paramValue, arg) => arg.copy(startDate = paramValue)` will simply take our `SampleArgs` object and set its `startDate` value to our 
-    parameter value.
+    In our example, `(paramValue, arg) => arg.copy(startDate = paramValue)` will simply take our `SampleArgs` object and set its `startDate` attribute to our 
+    parameter value `paramValue`.
     
-    **_Good to know_**: `copy` is a case class function, and will set any attribute inside that case class to whatever value we want. To ensure immutability in 
-    this operation, as a functional language, Scala must create a new "copy" of our case class with its attributes updated.
+    **_Good to know_**: `copy` function available for any case class, and will set any attribute inside that case class to whatever value we want. To ensure immutability in 
+    this operation, as a functional language, Scala must create a new "copy" of our case class with its attributes updated, hence its name.
 
 - `paramValidation` represents the validation rule the parameter value will have to abide by in order to be accepted.
    - It's an attribute of type `Option[ParamValidation]`
-   - `ParamValidation` prototype is `case class ParamValidation(validate: String => Boolean, failureMessage: String)`. `validate` is a function that takes in 
-   our parameter value, and return a boolean representing the validation rule. 
-   - `failureMessage` is the message sent if the parameter value is invalid.
-   
+   - `ParamValidation`'s prototype is 
+       ```
+       case class ParamValidation(validate: String => Boolean, failureMessage: String)
+       ```
+       `validate` is a function that takes in 
+       our parameter value, and return a boolean representing the validation rule. 
+       
+       `failureMessage` is the message sent if the parameter value is invalid.
+       
    With this in mind, we fill this attribute with 
    ```
    Some(ParamValidation(paramValue => DateUtils.isValidDate(paramValue, "yyyy-MM-dd"), "The provided argument must be in format 'yyyy-MM-dd'"))
@@ -109,11 +113,11 @@ provided for this parameter as `String`, a `SampleArgs`(`arg`) object, and retur
    accepted regardless of its value.
 
 Defining this `ArgumentsConfiguration` class is the hardest part of the work. What we need to do now is integrate our `SampleArgs` object into our `ExecutionPlan` in order to 
-make our processing pipeline use those parameters. This will be discussed after the next paragraph.
+make our processing pipeline use those parameters. This will be discussed in the final paragraph of this section.
 
 ## Defining custom parameters in a configuration file    
 
-You can rest assured, because this section is way easier to understand than the previous one.
+You can rest assured, as this section is a lot simpler than the previous one.
 
 Aside from defining command line arguments that will be provided on the fly, you might also want to define some parameters in a configuration file (`.conf`) 
 that could regroup for example some configuration constant values that you are unlikely to change many times in the future, or for some other reasons.
@@ -138,13 +142,13 @@ With DataFlow, you can do that by :
         ApplicationConfData("sample_parameters", pureconfig.loadConfig[SampleAppConf])
       )
     ```
-    The `applicationConf` value is an `Option[ApplicationConfData]` (`ApplicationConf` is just a type alias). 
-    Where `ApplicationConfData` prototype is defined as 
+    The `applicationConf` value is an `Option[ApplicationConfData[SampleAppConf]]` (`ApplicationConf` is just a type alias). 
+    `ApplicationConfData`'s prototype is defined as 
     ```
     case class ApplicationConfData[T](configFileName: String, pureconfigLoaded: PureConfigLoaded[T])
     ```
     - `configFileName` is the name of the file the parameters will be saved in.
-    - `pureconfigLoaded` is, to make it simple, the parameters loaded through the `PureConfig` library. you just have to call the 
+    - `pureconfigLoaded` is, to make it simple, the resulting entity from `PureConfig` library loading. All you have to do here is call the 
     `loadConfig` function from it and provide it with your config case class `SampleAppConf`.
     
 After doing this, you should be all set with your custom configuration parameters. The only thing remaining is being able to use those parameters in our
@@ -152,7 +156,7 @@ After doing this, you should be all set with your custom configuration parameter
 
 ## Putting all the pieces together
 
-If you have defined either custom command line arguments, or parameters loaded through a config file, or both, you will have to integrate them into your 
+If you have defined either **custom command line arguments**, or **config file** loaded parameters, or both, you will have to integrate them into your 
 processing pipelines, or `ExecutionPlan`. 
 
 In order to do that, you will have to change a few things :
@@ -169,7 +173,7 @@ case class OptionalJobParameters[Config, Argument](applicationConfig: Option[Con
                                                      arguments: Option[Argument])
 ```
 
-This attribute will available in your execution plan, where you will be able to use it as you see fit. It contains two optional parameters, `SampleAppConf` and `SampleArgs`.
+This attribute will available in your execution plan, where you will be able to use it as you see fit. It contains two optional parameters, `Option[SampleAppConf]` and `Option[SampleArgs]`.
 Whichever you have defined will be available, and whichever you haven't, will return `None`.
 
 After changing `SampleExecutionPlan` constructor, you will have to also change the content of your `executionPlans` 
@@ -184,17 +188,34 @@ function in `SampleApplication.scala` :
   )
 ```
 
+Previously, our Map's element looked like this :
+```
+    "job1" -> ExecutionParameters(
+      new SampleExecutionPlan()
+    )
+```
+And now, it looks like this : 
+```
+    "job1" -> ExecutionParameters[SampleAppConf, SampleArgs](
+      params => new SampleExecutionPlan(params),
+      Some(new SampleArgumentConf)
+    )
+```
+
 What changed here, is that instead of simply providing our `ExecutionPlan`, we provide an
 `OptionalJobParameters[SampleAppConf, SampleArgs] => ExecutionPlan` function, where the input of it will just 
 be given to our `SampleExecutionPlan` constructor. Moreover, we need to provide a second parameter,
- an `Option[ArgumentsConfiguration[SampleArgs]]`. That will be an instance of the `SampleArgumentConf` we created
- previously.
+ an `Option[ArgumentsConfiguration[SampleArgs]]`. That will be a new instance of the `SampleArgumentConf` we created
+ previously: `Some(new SampleArgumentConf)`.
 
+After doing this, you should be all set !
 
 This is all you need to know about defining custom parameters for your application. 
+
+<hr>
 
 This chapter concludes our wiki documentation on DataFlow, and you should be ready to create efficient 
 and great projects with this Framework. 
 
-If you want to see a concrete example, step by step of the creation of a project based on DataFlow, you can 
-head to my second repository, which will contain a project based on this Framework [here](https://github.com/vbounyasit/DataFlow-projects/wiki).
+_If you want to see a concrete example, step by step of the creation of a project based on DataFlow, you can 
+head to my second repository, which will contain a project based on this Framework [here](https://github.com/vbounyasit/DataFlow-projects/wiki)._

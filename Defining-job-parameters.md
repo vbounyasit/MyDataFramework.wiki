@@ -33,14 +33,14 @@ To define such parameters, you will need to be clear on three things :
 With this in mind, it is fairly straightforward to define what we want. First, we need to create a case class that will represent our `Arguments` object : 
 
 `SampleArgs.scala`
-```
+```scala
 case class SampleArgs(startDate: String, endDate: String)
 ``` 
 
 Then, we need to create a class that will inherit `ArgumentsConfiguration`, with as generic type our `SampleArgs` class:
 
 `SampleArgumentsConf.scala`
-```
+```scala
 class SampleArgumentConf extends ArgumentsConfiguration[SampleArgs]{
 
   override val name: String = "Sample arguments"
@@ -74,7 +74,7 @@ class in DataFlow that will retrieve, according to a pattern, the current date.
 
 `argumentsConfiguration` is a `Map[String, ArgumentDefinition[SampleArgs]]`, where each element will be in this form : 
 
-```
+```scala
     (parameter name) -> ArgumentDefinition(
       description = (parameter description),
       argumentMapping = (mapping function),
@@ -95,7 +95,7 @@ class in DataFlow that will retrieve, according to a pattern, the current date.
 - `paramValidation` represents the validation rule the parameter value will have to abide by in order to be accepted.
    - It's an attribute of type `Option[ParamValidation]`
    - `ParamValidation`'s prototype is 
-       ```
+       ```scala
        case class ParamValidation(validate: String => Boolean, failureMessage: String)
        ```
        `validate` is a function that takes in 
@@ -104,7 +104,7 @@ class in DataFlow that will retrieve, according to a pattern, the current date.
        `failureMessage` is the message sent if the parameter value is invalid.
        
    With this in mind, we fill this attribute with 
-   ```
+   ```scala
    Some(ParamValidation(paramValue => DateUtils.isValidDate(paramValue, "yyyy-MM-dd"), "The provided argument must be in format 'yyyy-MM-dd'"))
    ```
    where `DateUtils.isValidDate` is a function that checks whether a value follows a certain format.
@@ -125,7 +125,7 @@ that could regroup for example some configuration constant values that you are u
 With DataFlow, you can do that by :
 - Create a case class that will represent the configuration parameters extracted from our file, `SampleAppConf.scala`:
 
-    ```
+    ```scala
     case class SampleAppConf(param1: Int, param2: String)
     ``` 
 - Create a configuration file that will contain our parameters,
@@ -135,7 +135,7 @@ With DataFlow, you can do that by :
     param2: "test"
     ```
 - Override the `applicationConf` value in `SampleConfigDefinition.scala` :
-    ```
+    ```scala
     import pureconfig.generic.auto._
     
       override val applicationConf: ApplicationConf[SampleAppConf] = Some(
@@ -144,7 +144,7 @@ With DataFlow, you can do that by :
     ```
     The `applicationConf` value is an `Option[ApplicationConfData[SampleAppConf]]` (`ApplicationConf` is just a type alias). 
     `ApplicationConfData`'s prototype is defined as 
-    ```
+    ```scala
     case class ApplicationConfData[T](configFileName: String, pureconfigLoaded: PureConfigLoaded[T])
     ```
     - `configFileName` is the name of the file the parameters will be saved in.
@@ -162,13 +162,13 @@ processing pipelines, or `ExecutionPlan`.
 In order to do that, you will have to change a few things :
 
 `SampleExecutionPlan.scala`
-```
+```scala
 class SampleExecutionPlan(optionalParameters: OptionalJobParameters[SampleAppConf, SampleArgs])(implicit spark: SparkSession) extends ExecutionPlan
 ```
 
 We added an attribute `optionalParameters` to `SampleExecutionPlan` which prototype is defined as :
 
-```
+```scala
 case class OptionalJobParameters[Config, Argument](applicationConfig: Option[Config],
                                                      arguments: Option[Argument])
 ```
@@ -189,13 +189,13 @@ function in `SampleApplication.scala` :
 ```
 
 Previously, our Map's element looked like this :
-```
+```scala
     "job1" -> ExecutionParameters(
       new SampleExecutionPlan()
     )
 ```
 And now, it looks like this : 
-```
+```scala
     "job1" -> ExecutionParameters[SampleAppConf, SampleArgs](
       params => new SampleExecutionPlan(params),
       Some(new SampleArgumentConf)

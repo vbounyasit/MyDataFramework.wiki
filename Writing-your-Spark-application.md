@@ -666,7 +666,7 @@ We are now done with our application, and can submit it to the cluster to proces
 #### Submitting your application
 Submitting our application has a few requirements. You need to fill in a few command line arguments to correctly
 submit your job. These different parameters go as follow : 
-- `--output_table` : The output table to write the result to. The argument format should be `<database>.<table>`
+- `--output-table` : The output table to write the result to. The argument format should be `<database>.<table>`
 - `--env`: The environment where the sources will be taken from. The available environments are defined in the `sources.conf` configuration file. For our example, 
 the available environments are `dev`, `test`, `staging`, `prod`.
 
@@ -674,7 +674,7 @@ So for our application, to submit our application with input sources extracted f
 output source saved in `db1.job1_result`, we would launch this command : 
 
 
-`spark-submit ... --output_table db1.job1_result --env prod` 
+`spark-submit ... --output-table db1.job1_result --env prod` 
 
 
 _With `...` being the usual Spark parameters you would 

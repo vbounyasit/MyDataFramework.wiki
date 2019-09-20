@@ -1,6 +1,6 @@
 
 _Writing tests for your application is an absolute must. Not only does it make sure that your code is doing what's 
-expected, but it will allow other users to have a better understanding of it. It automates a very time consuming 
+expected, but it will allow other developers of your team to have a better understanding of it. It automates a very time consuming 
 part of your workflow, and provides your team with a written proof that your code is working._
 
 The second part of the Framework I have written includes a support for **Unit and Integration testing**.
@@ -10,7 +10,7 @@ test each of your transformers (Unit testing) and test your full transformation 
 imply having test **input data** and **output data**.
 
 From my experience, writing these kind of tests can get very repetitive, and as the transformation logic complexity increase,
-the code becomes unreadable, and so does the time spent writing them. I had some projects where the time I spent writing 
+the code complexity increases, and so does the time spent writing them. I had some projects where the time I spent writing 
 tests for a job took way more time than writing the code itself. So I figured I could try and make a good support that could 
 minimize that time.
 
@@ -37,7 +37,7 @@ compare the output with your expected result.
 
 The `ResourceUpdater` has a pretty simple body : 
 
-```
+```scala
 object SampleResourcesUpdater extends JsonResourcesUpdater {
   override val sparkApplication: SparkApplication[_, _] = SampleApplication
 
@@ -65,7 +65,7 @@ you simply have to run your `ResourceUpdater`, and it will update the right file
 After running our `ResourceUpdater`, the following files will be created in `resources/jobs/job1/in`:
 
 `db1.table_1.json`:
-```
+```json
 [{
   "index_col":"TO_FILL",
   "col2":"TO_FILL",
@@ -80,7 +80,7 @@ After running our `ResourceUpdater`, the following files will be created in `res
 ```
 
 `db2.table_2.json`:
-```
+```json
 [{
   "index_col":"TO_FILL",
   "co22":"TO_FILL",
@@ -139,7 +139,7 @@ Here's a reminder of the content of our tables, which will serve as our input te
 We can now fill our files accordingly :
 
 `db1.table_1.json`:
-```
+```json
 [{
   "index_col": 1,
   "col2": 40,
@@ -174,7 +174,7 @@ We can now fill our files accordingly :
 ```
 
 `db2.table_2.json`:
-```
+```json
 [{
   "index_col": 1,
   "co22": 200,
@@ -231,7 +231,7 @@ deliver your output data with a very specific order in your columns.
 
 Now that the `ResourceUpdater` has been defined, let's create our `TestGenerator`:
 
-```
+```scala
 class SampleTestGenerator extends JobsTestGenerator {
 
   override val sparkApplication: SparkApplication[_, _] = SampleApplication
@@ -272,7 +272,7 @@ A new output file will be created in `resources/jobs/job1/out` :
 
 `job_results.job1.json`:
 
-```
+```json
 [{
   "index_col": 2,
   "col2": 92,
@@ -351,7 +351,7 @@ There are two components to define in order to have your Unit tests setup :
 
 Let's create our `UnitTestDefinition` : 
 
-```
+```scala
 class SampleUnitTestDefinition(implicit spark: SparkSession) extends UnitTestDefinition {
 
   override protected val executionPipelines: SampleExecutionPipelines = new SampleExecutionPipelines
@@ -367,7 +367,7 @@ class SampleUnitTestDefinition(implicit spark: SparkSession) extends UnitTestDef
 
 Here's a preview of the `UnitTest` case class :
 
-```
+```scala
 case class UnitTest(name: String,
                       transformer: TransformationDef,
                       inputDf: DataFrameDef,
@@ -379,7 +379,7 @@ any type of transformation such as `Pipeline`, `Transformer` or a `DataFrame => 
 
 Here's a test for `FilterOnTable1`:
 
-```
+```scala
 override val unitTests: Seq[UnitTest] = Seq(
     UnitTest(
       "Filter table 1",
@@ -413,7 +413,7 @@ create an object `TransformationDef`, but just provide any transformation you wi
 
 Here's the rest of the `UnitTestDefinition` class :
 
-```
+```scala
 override val unitTests: Seq[UnitTest] = Seq(
     UnitTest(
       "Filter table 1",

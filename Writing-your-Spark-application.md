@@ -10,7 +10,7 @@ Here's a simple sketch of a data processing ecosystem example, and the position 
 
 Before we start, let's define what kind of things we want our Spark application to do for it to be ready for production:
 
-- We have 8 databases : 
+- We will define 8 databases : 
     - db1
     - db1_dev
     - db1_test
@@ -37,12 +37,12 @@ with a specific key, and apply some more transformations/aggregations before ret
 
 Now, let's start with our first class : our application class.
 
-```
+```scala
 object SampleApplication extends SparkApplication {
 
   override val configDefinition: ConfigDefinition = ???
 
-  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = ???
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = ???
 
   override def load(dataFrame: DataFrame,
                     database: String,
@@ -56,7 +56,7 @@ There are three components to define in order to have a fully functional applica
 - An **execution plan** that will define all the transformation logic of your job
 - A **load** method that will define what will happen to the resulting dataFrame obtained after the processing is done
 
-Here's a sketch of the different components in detail of our application :
+Here's a sketch representing the execution plan in our application :
 
 <img src="images/Application.png" width="800">
 
@@ -66,7 +66,7 @@ Now let's take each of these components and define them one by one.
 
 The first component is the **ConfigDefinition** value
 
-```
+```scala
 override val configDefinition: ConfigDefinition = ???
 ```
 
@@ -74,11 +74,11 @@ That component will load all the configuration and parameters, such as your job 
 
 Let's create a `SampleConfigDefinition` class for this.
 
-```
+```scala
 class SampleConfigDefinition extends ConfigDefinition{
   
   override val sourcesConf: Config = ???
-  
+ 
   override val jobsConf: Config = ???
   
 }
@@ -87,9 +87,9 @@ class SampleConfigDefinition extends ConfigDefinition{
  - `sourcesConf` will be the conf file containing all the information about your input sources for the job
  - `jobsConf` will be the conf file containing the parameters of your job
  
-For this project, the sources and jobs configuration files will be respectively defined in **sources.conf** and **jobs_params.conf**
+For this project, the sources and jobs configuration files will be respectively defined in `sources.conf` and `jobs_params.conf`
 
-```
+```scala
   override val sourcesConf: Config = ConfigFactory.load("sources")
 
   override val jobsConf: Config = ConfigFactory.load("jobs_params")
@@ -144,7 +144,7 @@ A few important things to notice when filling up this configuration file :
 
     - You can add as many environments as you want, with any name you want. The environment name will be 
 included in the parameters when submitting your job. For example with `staging = "db1_staging"`, 
-when submitting your job through command line, you will add in your command `--env staging` to launch your job in the corresponding environment
+when submitting your job through command line, you will add in `--env staging` to launch your job in the corresponding environment
 
 - For tables :
     - `default-env` represents the environment the job will be launched with, if you don't include the parameter `--env` when
@@ -203,7 +203,7 @@ We now have defined a job called `job1`, which will have as input sources `sourc
 Now that we have defined our configuration files, as well as our `ConfigurationDefinition` class, we can define the first component of 
 our application in **SampleApplication.scala**.
 
-```
+```scala
   override val configDefinition: ConfigDefinition = new SampleConfigDefinition
 ```
 
@@ -213,8 +213,8 @@ our application in **SampleApplication.scala**.
 
 The second component of your application is the Execution plan
 
-```
-  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = ???
+```scala
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = ???
 ```
 
 The execution plan is the most important component of our project. It represents the **transformation** logic that will
@@ -240,18 +240,18 @@ chained together with **join operations** in between, starting from sources, whi
 - the `Transformer` represents the transformation itself. It contains a function that transforms a `DataFrame` to another 
 `DataFrame`, and you guessed it, these are the usual **Spark dataframes**.
 
-So to give you a general idea, that's how for a give job, your `ExecutionPlan` will be used :
+So to give you a general idea, that's how for a given job, your `ExecutionPlan` will be used :
 
 <img src="images/JobView.png" width="500">
 
-In short, the `ExecutionPlan` takes in a list of `DataFrame` (one dataFrame for each source) and produces an output `DataFrame`
+In short, to make it simple, the `ExecutionPlan` takes in a list of `DataFrame` (one dataFrame for each source) and produces an output `DataFrame`
 
 &nbsp;
 
 _Let's now try to implement all these components into our application._
 
 **SampleExecutionPlan.scala**
-```
+```scala
 class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
 
   override val executionPipelines: SampleExecutionPipelines = new SampleExecutionPipelines
@@ -266,7 +266,7 @@ class SampleExecutionPlan(implicit spark: SparkSession) extends ExecutionPlan {
 <hr>
 
 **SampleExecutionPipelines.scala**
-```
+```scala
 class SampleExecutionPipelines extends ExecutionPipelines {
 
   override val transformers: SampleTransformers = new SampleTransformers
@@ -278,7 +278,7 @@ class SampleExecutionPipelines extends ExecutionPipelines {
 <hr>
 
 **SampleTransformers.scala**
-```
+```scala
 class SampleTransformers extends Transformers {
 
 }
@@ -296,8 +296,8 @@ to a `SampleExecutionPipelines` object and a `SampleTransformers` object.
 We can now fill in some missing parts in our application
 
 **in SampleApplication.scala**
-```
-override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = Map(
+```scala
+override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
     "job1" -> ExecutionParameters(
       new SampleExecutionPlan
     )
@@ -307,7 +307,7 @@ override def executionPlans(implicit spark: SparkSession): Map[String, Execution
 as key. It is the exact same job name we have specified and created in our job configuration file `job_params.conf`
 
 **in SampleExecutionPlan.scala**
-```
+```scala
   override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
     
   }
@@ -320,7 +320,7 @@ job's execution plan is empty.
 
 The next step will be to fill in these components to match our needs.
 
-The needs for our application are as follow (defined [here](#defining-our-use-case)) : 
+The needs for our application jave been defined at the beginning of this chapter (more info [here](#defining-our-use-case)) : 
 
 _"We want our job to get data from both tables, apply some transformations and/or aggregations on them, join them together 
 with a specific key, and apply some more transformations/aggregations before returning the result."_
@@ -378,7 +378,7 @@ columns in the result.
 
 To satisfy this requirement, we will start by creating our transformers, represented by case classes :
 
-```
+```scala
 class SampleTransformers extends Transformers {
   import org.apache.spark.sql.functions._
 
@@ -428,7 +428,7 @@ We now have our transformers ready, but we still need to fill in our execution p
 
 After setting up your transformers, we need to setup our transformation pipelines.
 
-```
+```scala
 class SampleExecutionPipelines extends ExecutionPipelines {
 
   override val transformers: SampleTransformers = new SampleTransformers
@@ -463,7 +463,7 @@ simply have to declare a pipeline as a `val` that will be used by the execution 
 Let's now define our last component of the transformation logic : the `ExecutionPlan`
 
 **in SampleExecutionPlan.scala**
-```
+```scala
   import executionPipelines._
   import executionPipelines.transformers._
   
@@ -495,9 +495,9 @@ So we need to make sure that the parameters in `jobs_param.conf` are correctly s
     ]
 ```
 
-We can now build our `ExecutionPlan` in accordance to our use case (defined [here](#defining-the-transformations)) :
+We can now build our `ExecutionPlan` in accordance to our use case (more info [here](#defining-the-transformations)) :
 
-```
+```scala
 import com.vbounyasit.bigdata.transform.TransformOps._
 
 override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
@@ -528,7 +528,7 @@ However, according to our use case's needs, we still need to join these two pipe
 
 In order to join two pipelines, we need to define a `Joiner`. It's a class that will define all the needed information for a **join operation** (join keys, join type, etc..).
 
-```
+```scala
 class SampleJoiner extends Joiner {
   override val keys: List[JoinKey] = List(
     CommonKey("index_col")
@@ -541,7 +541,7 @@ To define a `Joiner`, there are two things you need to be familiar with. Here's 
 `JoinKey` from the Framework: 
 
 **Joiner.scala**
-```
+```scala
 trait Joiner {
   val keys: List[JoinKey]
 
@@ -554,7 +554,7 @@ trait Joiner {
 ```
 
 **JoinKey.scala**
-```
+```scala
 object JoinerKeys {
   sealed trait JoinKey
 
@@ -570,13 +570,13 @@ For `Joiner` :
 
 - `joinType` represent your join operation's type (`left` as default value).
 
-- `joinPredicate` is quite complex. When performing a join operation, you actually provide **predicates**. The 
+- `joinPredicate` **(Optional)** is quite complex. When performing a join operation, you actually provide **predicates**. The 
 join keys you define are actually seen as 'predicates'. While joining two DataFrames, to match two rows, Spark will check 
 whether the key column's value in the first DataFrame is equal to the one in the second DataFrame. 
 `joinPredicate` allows you to add in custom predicates, if joining by matching keys isn't enough. 
 
     For example, you could write 
-    ```
+    ```scala
     override val joinPredicate: Option[Column] = Some(
         col("sum_of_col33") >= 250
     )
@@ -587,7 +587,7 @@ whether the key column's value in the first DataFrame is equal to the one in the
     performing your usual join operation, and then applying a `dataFrame.where(col("sum_of_col33") >= 250)` filter with this same
     condition.
     
-- `postJoinTransformer` represents a `DataFrame => DataFrame` function that will be applied immediately after your 
+- `postJoinTransformer` **(Optional)** represents a `DataFrame => DataFrame` function that will be applied immediately after your 
 join operation. Sometimes, you would want to apply some 'data cleaning' transformation, not explicitly required by your use case, 
 and you would not want to make a transformer for it nor display it on your `ExecutionPlan`. This is the purpose of this function.
 
@@ -604,7 +604,7 @@ For `JoinKey` :
 Now that we have our `Joiner`, let's complete our `ExecutionPlan`:
 
 **In SampleExecutionPlan.scala**
-```
+```scala
 import com.vbounyasit.bigdata.transform.TransformOps._
 
 override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
@@ -620,12 +620,12 @@ override def getExecutionPlan(getSource: String => EitherRP): EitherRP = {
 The hardest part of the application is done. However, things are not quite over yet. Indeed, we have 
 defined our `ExecutionPlan`, and our application class should look like this :
 
-```
+```scala
 object SampleApplication extends SparkApplication {
 
   override val configDefinition: ConfigDefinition = new SampleConfigDefinition
 
-  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[SampleAppConf, SampleArgs]] = Map(
+  override def executionPlans(implicit spark: SparkSession): Map[String, ExecutionParameters[_, _]] = Map(
     "job1" -> ExecutionParameters(
       new SampleExecutionPlan
     )
@@ -646,13 +646,13 @@ It takes multiple parameters :
 (these are provided by the user while submitting the Spark application as command line arguments)
 - The `optionalJobParameters` parameter represents custom parameters such as **custom arguments** or **custom configuration files**.
 (You can leave its type to `OptionalJobParameters[Nothing, Nothing]`, as we will not be using custom parameters
-in this example. However, this concept will be discussed later on [here](https://github.com/vbounyasit/DataFlow/wiki/Defining-custom-parameters-for-your-jobs))
+in this example. However, this concept will be discussed later on [here](https://github.com/vbounyasit/DataFlow/wiki/Defining-job-parameters))
 
-Basically, all you should need to perform your post-processing action is these parameters as well as a `SparkSession`, and this can be obtained from 
+Basically, all you need to perform your post-processing action is these parameters as well as a `SparkSession`, and this can be obtained from 
 the `dataFrame` parameter as `dataFrame.sparkSession`. We will define this method with a simple `show()` one, but you can 
 override this method with anything you want.
 
-```
+```scala
 override def load(dataFrame: DataFrame,
                   database: String,
                   table: String,
@@ -674,38 +674,38 @@ So for our application, to submit our application with input sources extracted f
 output source saved in `db1.job1_result`, we would launch this command : 
 
 
-`spark-submit ... --output-table db1.job1_result --env prod` 
+`spark-submit <your parameters> --output-table db1.job1_result --env prod` 
 
 
-_With `...` being the usual Spark parameters you would 
-provide depending on your ecosystem._
+_With `<your parameters>` being the usual Spark parameters you would 
+provide depending on your ecosystem (packaged jar file, etc)._
 
 ### In Depth explanation of the execution plan creation
 
-You must have noticed that we have created transformers, pipelines and variables to implement our 
+You must have noticed that we have created transformers and pipelines to implement our 
 `ExecutionPlan`. This is mainly designed for large jobs with a lot of complex logic. However, it becomes quite 
 annoying if we want to write quick and simple jobs on the fly. 
 
-This section's objective is to give you a quick `alternative` to create your `ExecutionPlan`
+This section's objective is to give you a quick **alternative** to create your `ExecutionPlan`
 
 The main idea is that, instead of defining and chaining pipelines with the `==>` operator, you can just use the transformers, or even 
 `DataFrame => DataFrame` functions.
 
 The following examples are valid and will return the same thing : 
 
-```
+```scala
 getSource("source1") ==> table1Pipeline1 ==> table1Pipeline2
 ```
 
 <hr>
 
-```
+```scala
 getSource("source1") ==> table1Pipeline1 ==> MultiplyByFactor("col1", 5) ==> MultiplyByFactor("col2", 2)
 ```
 
 <hr>
 
-```
+```scala
 val multFunc = (dataFrame: DataFrame) => dataFrame.withColumn("col2", col("col2") * 2)
   
 getSource("source1") ==> table1Pipeline1 ==> MultiplyByFactor("col1", 5) ==> multFunc
@@ -719,4 +719,5 @@ You can chain any kind of transformations together as long as their type is eith
 You should now be able to write your own Spark application based on this Framework efficiently.
 
 However, you are still missing a significant piece to be able to send your application into production : **Test coverage** .
+
 This will be discussed in the next chapter : [Writing Unit and Integration tests](https://github.com/vbounyasit/DataFlow/wiki/Writing-Unit-and-Integration-tests)

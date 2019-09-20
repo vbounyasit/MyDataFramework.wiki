@@ -1,5 +1,3 @@
-<hr>
-
 Want a concrete example of a project created from scratch using DataFlow? You can head to [the DataFlow-projects repository](https://github.com/vbounyasit/DataFlow-projects), where I have
 made an example project showcasing most of the features offered by DataFlow. This can help you have a more 
 practical point of view on this.

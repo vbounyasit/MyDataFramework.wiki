@@ -4,7 +4,7 @@ To achieve this, you will need to define different parameters that will be provi
 
 _This chapter will showcase how to define such parameters._
 
-**Note**: You do not need to read this chapter to create a perfectly functional project based on DataFlow. If you don't feel the need to 
+**Note**: You do not need to read this chapter to create a perfectly functional project based on this Framework. If you don't feel the need to 
 define custom parameters for your jobs, feel free to skip this page.
 
 
@@ -17,7 +17,7 @@ So far, the only parameters you have to provide **as command line arguments** wh
 
 It comes with no surprise that you might want to have more than just those two parameters if you want to write flexible and adaptable processing jobs.
 
-Well, defining that kind of parameters is pretty simple with DataFlow. 
+Well, defining that kind of parameters is pretty simple with this Framework. 
 
 Let's showcase this with an example. We would like to allow our application to process data collected in a **certain period**. In order to achieve this, we need
 to define two new parameters that will represent the boundaries of this period :
@@ -69,7 +69,7 @@ Let's take a look at this piece of code :
 - `name` is the name of our set of parameters.
 - `defaultArguments` will be an instance of `SampleArgs` that will contain a default value for **each** of our parameters. In the 
 event that any of them isn't provided, those values will be used. `DateUtils.today("yyyy-MM-dd")` is an utility function from the `DateUtils` 
-class in DataFlow that will retrieve, according to a pattern, the current date.
+class in this Framework that will retrieve, according to a pattern, the current date.
 - `argumentsConfiguration` is where everything is defined.
 
 `argumentsConfiguration` is a `Map[String, ArgumentDefinition[SampleArgs]]`, where each element will be in this form : 
@@ -122,7 +122,7 @@ You can rest assured, as this section is a lot simpler than the previous one.
 Aside from defining command line arguments that will be provided on the fly, you might also want to define some parameters in a configuration file (`.conf`) 
 that could regroup for example some configuration constant values that you are unlikely to change many times in the future, or for some other reasons.
 
-With DataFlow, you can do that by :
+With this Framework, you can do that by :
 - Create a case class that will represent the configuration parameters extracted from our file, `SampleAppConf.scala`:
 
     ```scala
@@ -214,8 +214,8 @@ This is all you need to know about defining custom parameters for your applicati
 
 <hr>
 
-This chapter concludes our wiki documentation on DataFlow, and you should be ready to create efficient 
+This chapter concludes our wiki documentation on this Framework, and you should be ready to create efficient 
 and great projects with this Framework. 
 
-_If you want to see a concrete example, step by step of the creation of a project based on DataFlow, you can 
-head to my second repository, which will contain a project based on this Framework [here](https://github.com/vbounyasit/DataFlow-projects/wiki)._
+_If you want to see a concrete example, step by step of the creation of a project based on this Framework, you can 
+head to my second repository, which will contain a project based on this Framework [here](https://github.com/vbounyasit/MyDataFramework-projects/wiki)._

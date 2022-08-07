@@ -1,9 +1,9 @@
-Welcome to the DataFlow wiki!
+Welcome to My Data Framework wiki!
 
 This section will teach you everything you have to know about DataFlow, and will help you get started
 and write your own Spark application based on this Framework.
 
-If you haven't done it yet, before you start, you should import the **dataflow** library into your dependencies 
+If you haven't done it yet, before you start, you should import the framework library into your dependencies 
 in your `pom.xml` file : 
 
 ```xml

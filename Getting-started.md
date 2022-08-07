@@ -104,7 +104,7 @@ However, you need to add a build library support for maven, for compiling scala 
 
 Voila, you now have a Scala project ready, with all the necessary libraries to start making your own project !
 
-[Head to the next section of the wiki to get started with coding](https://github.com/vbounyasit/DataFlow/wiki/Writing-your-Spark-application)
+[Head to the next section of the wiki to get started with coding](https://github.com/vbounyasit/MyDataFramework/wiki/Writing-your-Spark-application)
 
 &nbsp;
 

@@ -1,4 +1,4 @@
-Welcome to the DataFlow wiki!
+Welcome to the Framework wiki!
 
 _This section will provide you with all the knowledge required to setup and efficiently write your ETL projects with test coverage.
 After reading this documentation, you should be familiar with using this Framework, and be able to cover most of your use cases._
@@ -102,7 +102,7 @@ However, you need to add a build library support for maven, for compiling scala 
     </build>
 ```
 
-Voila, you now have a Scala project ready, with all the necessary libraries to start making your own DataFlow project !
+Voila, you now have a Scala project ready, with all the necessary libraries to start making your own project !
 
 [Head to the next section of the wiki to get started with coding](https://github.com/vbounyasit/DataFlow/wiki/Writing-your-Spark-application)
 
